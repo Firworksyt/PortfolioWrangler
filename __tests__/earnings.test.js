@@ -62,4 +62,59 @@ describe('earnings helpers', () => {
         expect(payload.isEstimate).toBe(true);
         expect(payload.date).toBeTruthy();
     });
+
+    test('buildEarningsPayload falls back to earningsCallDate when earningsDate is stale', () => {
+        const payload = buildEarningsPayload(
+            'ZS',
+            {
+                earnings: {
+                    earningsDate: [new Date(2026, 8, 1, 8, 30)],
+                    earningsCallDate: [new Date(2026, 8, 14, 15, 30)],
+                    isEarningsDateEstimate: false,
+                },
+            },
+            now,
+        );
+        expect(payload.label).toBe('Earn 9/14');
+        expect(payload.isEstimate).toBe(false);
+        expect(payload.date).toBe(new Date(2026, 8, 14).toISOString().slice(0, 10));
+    });
+
+    test('buildEarningsPayload prefers an upcoming earningsDate over earningsCallDate', () => {
+        const payload = buildEarningsPayload(
+            'ZS',
+            {
+                earnings: {
+                    earningsDate: [new Date(2026, 8, 12)],
+                    earningsCallDate: [new Date(2026, 8, 11)],
+                },
+            },
+            now,
+        );
+        expect(payload.label).toBe('Earn 9/12');
+    });
+
+    test('buildEarningsPayload hides when both earningsDate and earningsCallDate are past', () => {
+        const payload = buildEarningsPayload(
+            'ZS',
+            {
+                earnings: {
+                    earningsDate: [new Date(2026, 8, 1)],
+                    earningsCallDate: [new Date(2026, 8, 2)],
+                },
+            },
+            now,
+        );
+        expect(payload.date).toBeNull();
+        expect(payload.label).toBeNull();
+    });
+
+    test('buildEarningsPayload uses earningsCallDate when earningsDate is missing', () => {
+        const payload = buildEarningsPayload(
+            'ZS',
+            { earnings: { earningsCallDate: [new Date(2026, 8, 11, 15, 30)] } },
+            now,
+        );
+        expect(payload.label).toBe('Earn tomorrow');
+    });
 });
