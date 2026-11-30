@@ -80,7 +80,7 @@ describe('earnings helpers', () => {
         expect(payload.date).toBe(new Date(2026, 8, 14).toISOString().slice(0, 10));
     });
 
-    test('buildEarningsPayload prefers an upcoming earningsDate over earningsCallDate', () => {
+    test('buildEarningsPayload shows an earlier earningsCallDate over a later upcoming earningsDate', () => {
         const payload = buildEarningsPayload(
             'ZS',
             {
@@ -91,7 +91,7 @@ describe('earnings helpers', () => {
             },
             now,
         );
-        expect(payload.label).toBe('Earn 9/12');
+        expect(payload.label).toBe('Earn tomorrow');
     });
 
     test('buildEarningsPayload hides when both earningsDate and earningsCallDate are past', () => {
@@ -161,5 +161,29 @@ describe('earningsCallDate fallback (ZS live shape)', () => {
         expect(buildEarningsPayload('X', { earnings: {} }, now)).toEqual(hidden);
         expect(buildEarningsPayload('X', { earnings: { earningsDate: ['bad'], earningsCallDate: ['bad'] } }, now)).toEqual(hidden);
         expect(buildEarningsPayload('X', null, now)).toEqual(hidden);
+    });
+
+    test('an earlier call date wins over a later estimated earningsDate, without ~', () => {
+        const p = buildEarningsPayload('X', {
+            earnings: {
+                earningsDate: ['2026-12-10T13:30:00.000Z'],
+                earningsCallDate: ['2026-12-03T21:30:00.000Z'],
+                isEarningsDateEstimate: true,
+            },
+        }, now);
+        expect(p.label).toBe('Earn 12/3');
+        expect(p.isEstimate).toBe(false);
+    });
+
+    test('same-day earningsDate and call date use earningsDate (keeps ~ if estimated)', () => {
+        const p = buildEarningsPayload('X', {
+            earnings: {
+                earningsDate: ['2026-12-03T13:30:00.000Z'],
+                earningsCallDate: ['2026-12-03T21:30:00.000Z'],
+                isEarningsDateEstimate: true,
+            },
+        }, now);
+        expect(p.label).toBe('Earn ~12/3');
+        expect(p.isEstimate).toBe(true);
     });
 });
