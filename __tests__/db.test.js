@@ -1,4 +1,4 @@
-import { addPriceHistory, getPriceHistory, getLatestPrice } from '../db.js';
+import { addPriceHistory, getPriceHistory, getLatestPrice, pruneOldPriceHistory } from '../db.js';
 import { createTestDatabase, closeTestDatabase, insertTestPriceData, clearTestData } from './helpers/testDb.js';
 
 describe('Database Module', () => {
@@ -173,6 +173,22 @@ describe('Database Module', () => {
             expect(latest).toHaveProperty('price');
             expect(latest).toHaveProperty('change');
             expect(latest).toHaveProperty('change_percent');
+        });
+    });
+
+    describe('pruneOldPriceHistory', () => {
+        it('should delete records older than retentionDays and keep recent records', async () => {
+            const oldTs = new Date(Date.now() - 45 * 24 * 60 * 60 * 1000).toISOString();
+            const recentTs = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
+            await insertTestPriceData(db, 'AAPL', 100, 1, 1, oldTs);
+            await insertTestPriceData(db, 'AAPL', 150, 2, 1.5, recentTs);
+
+            const deleted = await pruneOldPriceHistory(db, 30);
+            expect(deleted).toBe(1);
+
+            const remaining = await getPriceHistory(db, 'AAPL');
+            expect(remaining).toHaveLength(1);
+            expect(remaining[0].price).toBe(150);
         });
     });
 });

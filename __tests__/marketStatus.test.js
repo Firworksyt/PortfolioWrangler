@@ -34,9 +34,11 @@ describe('Market Status Endpoint', () => {
     let serverProc = null;
     let serverPort = null;
     let tempConfigPath = null;
+    let tempDbPath = null;
 
     beforeAll(async () => {
         tempConfigPath = path.join(os.tmpdir(), `market-status-test-config-${process.pid}.yaml`);
+        tempDbPath = path.join(os.tmpdir(), `market-status-test-db-${process.pid}.db`);
         fs.writeFileSync(tempConfigPath, [
             'crypto:',
             '  - BTC',
@@ -55,6 +57,7 @@ describe('Market Status Endpoint', () => {
                     ...process.env,
                     PORT: String(serverPort),
                     CONFIG_PATH: tempConfigPath,
+                    DB_PATH: tempDbPath,
                     YAHOO_FINANCE_MOCK_DATA: mockQuotes,
                 },
                 stdio: ['pipe', 'pipe', 'pipe']
@@ -84,6 +87,11 @@ describe('Market Status Endpoint', () => {
         }
         if (tempConfigPath && fs.existsSync(tempConfigPath)) {
             fs.unlinkSync(tempConfigPath);
+        }
+        for (const suffix of ['', '-wal', '-shm']) {
+            if (tempDbPath && fs.existsSync(tempDbPath + suffix)) {
+                fs.unlinkSync(tempDbPath + suffix);
+            }
         }
     });
 
@@ -127,4 +135,30 @@ describe('Market Status Endpoint', () => {
             expect(validStates).toContain(m.marketState);
         }
     }, 35000);
+
+    it('serves /api/prices snapshot with enriched quotes and markets', async () => {
+        const res = await fetch(`http://localhost:${serverPort}/api/prices`);
+        expect(res.status).toBe(200);
+        const data = await res.json();
+        expect(data.prices.SPY['Global Quote']['05. price']).toBe('450');
+        expect(data.prices['BTC-USD']['Global Quote']['05. price']).toBe('65000');
+        expect(Array.isArray(data.markets)).toBe(true);
+        expect(typeof data.watchlistVersion).toBe('number');
+    });
+
+    it('blocks access to server files, config.yaml, and database while serving allowed browser assets', async () => {
+        for (const forbidden of ['/config.yaml', '/server.js', '/db.js', '/package.json', '/data/stocks.db', '/lib/tastytrade/config.js']) {
+            const res = await fetch(`http://localhost:${serverPort}${forbidden}`);
+            expect(res.status).toBe(404);
+        }
+        for (const allowed of ['/', '/app.js', '/styles.css', '/lib/formatters.js']) {
+            const res = await fetch(`http://localhost:${serverPort}${allowed}`);
+            expect(res.status).toBe(200);
+        }
+    });
+
+    it('rejects invalid symbols with 400', async () => {
+        const res = await fetch(`http://localhost:${serverPort}/api/stock/BAD%20SYM!`);
+        expect(res.status).toBe(400);
+    });
 });

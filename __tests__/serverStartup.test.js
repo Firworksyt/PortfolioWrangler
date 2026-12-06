@@ -1,6 +1,7 @@
 import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
 import path from 'path';
+import os from 'os';
 import fs from 'fs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -11,8 +12,10 @@ const exampleConfigPath = path.join(projectRoot, 'example.config.yaml');
 describe('Server startup', () => {
     let serverProc = null;
     let createdConfig = false;
+    let tempDbPath = null;
 
     beforeAll(() => {
+        tempDbPath = path.join(os.tmpdir(), `server-startup-test-${process.pid}.db`);
         if (!fs.existsSync(configPath)) {
             fs.copyFileSync(exampleConfigPath, configPath);
             createdConfig = true;
@@ -26,6 +29,11 @@ describe('Server startup', () => {
         if (createdConfig && fs.existsSync(configPath)) {
             fs.unlinkSync(configPath);
         }
+        for (const suffix of ['', '-wal', '-shm']) {
+            if (tempDbPath && fs.existsSync(tempDbPath + suffix)) {
+                fs.unlinkSync(tempDbPath + suffix);
+            }
+        }
     });
 
     it('should start without crashing', async () => {
@@ -37,7 +45,7 @@ describe('Server startup', () => {
 
             serverProc = spawn('node', ['server.js'], {
                 cwd: projectRoot,
-                env: { ...process.env, PORT: String(port) },
+                env: { ...process.env, PORT: String(port), DB_PATH: tempDbPath },
                 stdio: ['pipe', 'pipe', 'pipe']
             });
 

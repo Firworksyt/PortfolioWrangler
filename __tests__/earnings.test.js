@@ -77,7 +77,7 @@ describe('earnings helpers', () => {
         );
         expect(payload.label).toBe('Earn 9/14');
         expect(payload.isEstimate).toBe(false);
-        expect(payload.date).toBe(new Date(2026, 8, 14).toISOString().slice(0, 10));
+        expect(payload.date).toBe('2026-09-14');
     });
 
     test('buildEarningsPayload shows an earlier earningsCallDate over a later upcoming earningsDate', () => {
@@ -133,7 +133,7 @@ describe('earningsCallDate fallback (ZS live shape)', () => {
 
     test('ZS shows the upcoming call date', () => {
         const p = buildEarningsPayload('ZS', zs, now);
-        expect(p.date).toBe(new Date(2026, 11, 2).toISOString().slice(0, 10));
+        expect(p.date).toBe('2026-12-02');
         expect(p.label).toBe('Earn 12/2');
         expect(p.isEstimate).toBe(false);
     });

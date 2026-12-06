@@ -81,8 +81,9 @@ describe('formatEarningsChip', () => {
         expect(formatEarningsChip({ date: '2026-11-07', label: 'Earn 11/7' }, new Date('2026-11-07T05:30:00Z'))).toBe('Earn 11/7 1d');
     });
 
-    test('past or missing dates keep the server label; no label hides the chip', () => {
-        expect(formatEarningsChip({ date: '2026-11-01', label: 'Earn 11/1' }, noonNov6)).toBe('Earn 11/1');
+    test('past dates hide the chip; missing dates keep server label; no label hides the chip', () => {
+        expect(formatEarningsChip({ date: '2026-11-01', label: 'Earn today' }, noonNov6)).toBeNull();
+        expect(formatEarningsChip({ date: '2026-11-01', label: 'Earn 11/1' }, noonNov6)).toBeNull();
         expect(formatEarningsChip({ date: null, label: 'Earn soon' }, noonNov6)).toBe('Earn soon');
         expect(formatEarningsChip({ date: null, label: null }, noonNov6)).toBeNull();
         expect(formatEarningsChip(null, noonNov6)).toBeNull();

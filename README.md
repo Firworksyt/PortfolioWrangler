@@ -26,9 +26,10 @@ git clone https://github.com/Firworksyt/PortfolioWrangler.git
 cd PortfolioWrangler
 ```
 
-2. Install dependencies:
+2. Install dependencies (and build the native SQLite binding — `.npmrc` sets `ignore-scripts=true` for safety):
 ```bash
 npm install
+npm rebuild sqlite3 --ignore-scripts=false
 ```
 
 3. Set up your configuration:
@@ -116,7 +117,7 @@ The Docker container uses the following volume mounts:
 
 - `/app/config.yaml` - Your watchlist configuration file
 - `/app/data` - SQLite database directory for persistent historical data
-- `/app/.env` (optional) - Environment variables file (e.g., to override the PORT setting)
+- `.env` (optional) - Loaded by Docker Compose via `env_file` (not mounted into `/app`)
 
 ## Configuration
 

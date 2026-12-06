@@ -53,8 +53,10 @@ body {
 
 .header {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
+    gap: 0.75rem;
     margin-bottom: 1.5rem;
     padding: 1rem 1.25rem;
     background: var(--header-bg);
@@ -117,6 +119,17 @@ h1 {
 
 .dark-mode-toggle:active {
     transform: scale(0.92);
+}
+
+.dark-mode-toggle:focus-visible,
+.sort-btn:focus-visible,
+.range-btn:focus-visible,
+.close:focus-visible,
+.stock-card:focus-visible,
+.crypto-pill:focus-visible,
+.clear-filter-btn:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
 }
 
 #stocks-container {
@@ -183,13 +196,20 @@ h1 {
 
 .card-header {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
 }
 
 .card-header h2 {
     margin: 0;
+}
+
+.card-badges {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-shrink: 0;
 }
 
 .earnings-badge {
@@ -205,7 +225,8 @@ h1 {
     white-space: nowrap;
 }
 
-.earnings-badge[hidden] {
+.earnings-badge[hidden],
+.extended-hours-badge[hidden] {
     display: none !important;
 }
 
@@ -215,9 +236,6 @@ h1 {
     font-size: 1.25rem;
     font-weight: 700;
     letter-spacing: -0.01em;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
 }
 
 .stock-card .company-name {
@@ -272,12 +290,13 @@ h1 {
 
 .extended-hours-badge {
     font-size: 0.6875rem;
-    padding: 2px 7px;
-    background-color: var(--accent-color);
-    color: white;
+    padding: 0.12rem 0.45rem;
+    background-color: color-mix(in srgb, #d97706 18%, transparent);
+    color: #d97706;
+    border: 1px solid color-mix(in srgb, #d97706 40%, transparent);
     border-radius: 9999px;
-    margin-left: 6px;
-    font-weight: 500;
+    font-weight: 600;
+    white-space: nowrap;
 }
 
 /* Price change animations */
@@ -293,22 +312,12 @@ h1 {
     100% { background-color: transparent; }
 }
 
-@keyframes priceNeutral {
-    0% { background-color: transparent; }
-    30% { background-color: rgba(107, 114, 128, 0.15); }
-    100% { background-color: transparent; }
-}
-
 .price-up {
     animation: priceUp 2s ease-out;
 }
 
 .price-down {
     animation: priceDown 2s ease-out;
-}
-
-.price-neutral {
-    animation: priceNeutral 2s ease-out;
 }
 
 /* Modal styles */
@@ -360,6 +369,9 @@ h1 {
     line-height: 1;
     cursor: pointer;
     color: var(--muted-color);
+    background: transparent;
+    border: none;
+    padding: 0;
     transition: color 0.15s ease, background-color 0.15s ease;
     width: 32px;
     height: 32px;
@@ -414,6 +426,51 @@ h1 {
     width: 100% !important;
     height: auto !important;
     aspect-ratio: 16/9;
+}
+
+.modal-body canvas[hidden],
+.chart-empty-state[hidden],
+.empty-filter-state[hidden],
+.ivr-filter[hidden] {
+    display: none !important;
+}
+
+.chart-empty-state {
+    padding: 3rem 1rem;
+    text-align: center;
+    color: var(--muted-color);
+    font-size: 0.875rem;
+}
+
+.empty-filter-state {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    padding: 1.5rem 1rem;
+    margin-bottom: 1rem;
+    border-radius: var(--card-radius);
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    color: var(--muted-color);
+    font-size: 0.875rem;
+}
+
+.clear-filter-btn {
+    padding: 0.3rem 0.75rem;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    background: transparent;
+    color: var(--text-color);
+    font-size: 0.8125rem;
+    font-family: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.clear-filter-btn:hover {
+    background: var(--border-color);
 }
 
 /* Update toast */
@@ -553,15 +610,6 @@ h1 {
     box-shadow: var(--card-shadow);
     align-items: center;
 }
-.crypto-bar-label {
-    font-size: 0.6875rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--muted-color);
-    margin-right: 0.25rem;
-    flex-shrink: 0;
-}
 .crypto-pill {
     display: inline-flex;
     align-items: center;
@@ -645,7 +693,7 @@ h1 {
 .ivr-filter-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .ivr-filter-input::placeholder { color: var(--muted-color); opacity: 0.8; }
 .ivr-filter-input:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 1px; }
-.ivr-filter-input.invalid { border-color: #dc2626; box-shadow: 0 0 0 1px #dc2626; }
+.ivr-filter-input.invalid { border-color: var(--negative-color); box-shadow: 0 0 0 1px var(--negative-color); }
 
 .stock-card.ivr-filtered-out { display: none !important; }
 

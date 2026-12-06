@@ -60,13 +60,12 @@ describe('Price Calculation', () => {
             expect(result.extendedHoursPrice).toBe(151.50);
         });
 
-        it('should combine regular and pre-market changes', () => {
+        it('should use pre-market change without double-counting prior day regular change', () => {
             const result = calculatePriceFromQuote(preMarketQuote);
 
-            // finalChange = extendedChange + regularChange = 1.25 + 1.75 = 3.00
-            expect(result.finalChange).toBe(3.00);
-            // finalChangePercent = (3.00 / 148.50) * 100 = 2.02%
-            expect(result.finalChangePercent).toBeCloseTo(2.02, 1);
+            // In PRE, regularMarketPrice is prior close and preMarketChange is already from prior close
+            expect(result.finalChange).toBe(1.25);
+            expect(result.finalChangePercent).toBeCloseTo(0.833, 2);
         });
 
         it('should indicate pre-market state', () => {
@@ -98,6 +97,54 @@ describe('Price Calculation', () => {
             const result = calculatePriceFromQuote(postMarketQuote);
 
             expect(result.marketState).toBe('POST');
+        });
+    });
+
+    describe('MarketState precedence & edge cases', () => {
+        it('should ignore stale preMarketPrice during REGULAR session', () => {
+            const result = calculatePriceFromQuote({
+                ...regularMarketQuote,
+                preMarketPrice: 149.00,
+                preMarketChange: -1.00,
+                marketState: 'REGULAR',
+            });
+
+            expect(result.finalPrice).toBe(150.25);
+            expect(result.finalChange).toBe(1.75);
+            expect(result.isExtendedHours).toBe(false);
+            expect(result.extendedHoursPrice).toBeNull();
+        });
+
+        it('should use postMarketPrice during POST even when stale preMarketPrice is present', () => {
+            const result = calculatePriceFromQuote({
+                ...postMarketQuote,
+                preMarketPrice: 155.00,
+                preMarketChange: 4.75,
+                marketState: 'POST',
+            });
+
+            expect(result.finalPrice).toBe(149.00);
+            expect(result.isExtendedHours).toBe(true);
+            expect(result.extendedHoursPrice).toBe(149.00);
+        });
+
+        it('should not treat null preMarketPrice as extended hours', () => {
+            const result = calculatePriceFromQuote({
+                ...regularMarketQuote,
+                preMarketPrice: null,
+                marketState: 'PRE',
+            });
+
+            expect(result.finalPrice).toBe(150.25);
+            expect(result.isExtendedHours).toBe(false);
+        });
+
+        it('should not produce NaN or throw when previousClose or price is missing', () => {
+            const result = calculatePriceFromQuote({ symbol: 'NEW', marketState: 'REGULAR' });
+            expect(Number.isFinite(result.finalPrice)).toBe(true);
+            expect(Number.isFinite(result.finalChange)).toBe(true);
+            expect(Number.isFinite(result.finalChangePercent)).toBe(true);
+            expect(() => formatApiResponse({ symbol: 'NEW', marketState: 'REGULAR' })).not.toThrow();
         });
     });
 });

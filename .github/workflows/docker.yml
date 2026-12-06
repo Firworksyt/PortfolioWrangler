@@ -17,6 +17,8 @@ jobs:
 
     steps:
     - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.event.workflow_run.head_sha }}
 
     - name: Lowercase repo name
       run: echo "REPO=${GITHUB_REPOSITORY,,}" >> $GITHUB_ENV
@@ -66,17 +68,21 @@ jobs:
           -v ${{ github.workspace }}/example.config.yaml:/app/config.yaml \
           ghcr.io/${{ env.REPO }}:test
 
-        # Wait for startup
-        sleep 5
+        trap 'docker logs test-container || true; docker rm -f test-container || true' EXIT
 
-        # Check if container is running
-        docker ps | grep test-container
+        # Wait for HTTP server to become ready
+        for i in $(seq 1 15); do
+          if curl -fsS http://127.0.0.1:3000/api/version; then
+            break
+          fi
+          sleep 1
+        done
 
-        # Check logs for errors
-        docker logs test-container
-
-        # Cleanup
-        docker stop test-container
+        # Verify API and static lockdown
+        curl -fsS http://127.0.0.1:3000/api/version
+        curl -fsS http://127.0.0.1:3000/api/watchlist > /dev/null
+        STATUS=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/config.yaml)
+        test "$STATUS" = "404"
 
     - name: Build and push multi-arch image
       uses: docker/build-push-action@v5

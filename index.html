@@ -4,27 +4,39 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Portfolio Wrangler</title>
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('theme');
+                if (saved === 'dark' || saved === 'light') {
+                    document.documentElement.setAttribute('data-theme', saved);
+                } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                }
+            } catch (e) { /* storage unavailable */ }
+        })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js" crossorigin="anonymous"></script>
 </head>
 <body>
     <div class="dashboard">
         <div class="header">
             <div class="header-title">
-                <i class="fas fa-chart-line header-icon"></i>
+                <i class="fas fa-chart-line header-icon" aria-hidden="true"></i>
                 <h1>Portfolio Wrangler</h1>
             </div>
             <div class="header-toolbar">
                 <div class="sort-controls">
-                    <button class="sort-btn active" data-sort="default">Default</button>
-                    <button class="sort-btn" data-sort="gainers">Gainers</button>
-                    <button class="sort-btn" data-sort="losers">Losers</button>
-                    <button class="sort-btn" data-sort="alpha">A–Z</button>
-                    <button class="sort-btn" data-sort="bx" title="Sort by |BX| high to low">|BX|</button>
+                    <button type="button" class="sort-btn active" data-sort="default">Default</button>
+                    <button type="button" class="sort-btn" data-sort="gainers">Gainers</button>
+                    <button type="button" class="sort-btn" data-sort="losers">Losers</button>
+                    <button type="button" class="sort-btn" data-sort="alpha">A–Z</button>
+                    <button type="button" class="sort-btn" data-sort="bx" title="Sort by |BX| high to low">|BX|</button>
                 </div>
                 <select id="sortSelect" class="sort-select" aria-label="Sort">
                     <option value="default">Sort: Default</option>
@@ -33,38 +45,43 @@
                     <option value="alpha">Sort: A–Z</option>
                     <option value="bx">Sort: |BX| high to low</option>
                 </select>
-                <div class="ivr-filter" role="group" aria-label="IVR range filter">
+                <div id="ivr-filter" class="ivr-filter" role="group" aria-label="IVR range filter">
                     <span class="ivr-filter-label" aria-hidden="true">IVR</span>
                     <input id="ivrMin" class="ivr-filter-input" type="number" inputmode="decimal" min="0" step="any" placeholder="min" aria-label="Minimum IVR">
                     <span class="ivr-filter-dash" aria-hidden="true">–</span>
                     <input id="ivrMax" class="ivr-filter-input" type="number" inputmode="decimal" min="0" step="any" placeholder="max" aria-label="Maximum IVR">
                 </div>
             </div>
-            <button id="darkModeToggle" class="dark-mode-toggle" aria-label="Toggle Dark Mode">
-                <i class="fas fa-blind"></i>
+            <button type="button" id="darkModeToggle" class="dark-mode-toggle" aria-label="Toggle Dark Mode">
+                <i class="fas fa-blind" aria-hidden="true"></i>
             </button>
         </div>
         <div id="crypto-container" class="crypto-bar" style="display:none"></div>
-        <div id="market-status-bar" class="market-status-bar"></div>
+        <div id="market-status-bar" class="market-status-bar" style="display:none"></div>
+        <div id="empty-filter-state" class="empty-filter-state" hidden>
+            <span>No stocks match the current IVR range.</span>
+            <button type="button" id="clearIvrFilter" class="clear-filter-btn">Clear IVR filter</button>
+        </div>
         <div id="stocks-container"></div>
     </div>
 
     <!-- Modal -->
-    <div id="chart-modal" class="modal">
+    <div id="chart-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="chart-title">
         <div class="modal-content">
             <div class="modal-header">
                 <h2 id="chart-title">Price History</h2>
-                <span class="close" role="button" aria-label="Close">&times;</span>
+                <button type="button" class="close" aria-label="Close">&times;</button>
             </div>
             <div class="modal-body">
                 <div class="chart-range-buttons">
-                    <button class="range-btn" data-hours="">All</button>
-                    <button class="range-btn" data-hours="120">5D</button>
-                    <button class="range-btn active" data-hours="72">3D</button>
-                    <button class="range-btn" data-hours="24">1D</button>
-                    <button class="range-btn" data-hours="4">4H</button>
-                    <button class="range-btn" data-hours="1">1H</button>
+                    <button type="button" class="range-btn" data-hours="">All</button>
+                    <button type="button" class="range-btn" data-hours="120">5D</button>
+                    <button type="button" class="range-btn active" data-hours="72">3D</button>
+                    <button type="button" class="range-btn" data-hours="24">1D</button>
+                    <button type="button" class="range-btn" data-hours="4">4H</button>
+                    <button type="button" class="range-btn" data-hours="1">1H</button>
                 </div>
+                <div id="chart-empty-state" class="chart-empty-state" hidden>No price data in this time range.</div>
                 <canvas id="priceChart"></canvas>
             </div>
         </div>
@@ -73,7 +90,7 @@
     <footer class="version-footer">
         <span id="version-info"></span>
         <a href="https://github.com/Firworksyt/PortfolioWrangler" class="footer-github" target="_blank" rel="noopener noreferrer">
-            <i class="fab fa-github"></i>
+            <i class="fab fa-github" aria-hidden="true"></i>
             Firworksyt/PortfolioWrangler
         </a>
     </footer>

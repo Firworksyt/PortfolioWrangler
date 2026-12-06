@@ -161,8 +161,10 @@ describe('Yahoo Finance Integration', () => {
 
             const result = calculatePriceFromQuote(quote);
 
-            // Extended hours should match presence of pre/post market price
-            const hasExtendedPrice = quote.preMarketPrice !== undefined || quote.postMarketPrice !== undefined;
+            // Extended hours should match active extended session with a finite price
+            const hasExtendedPrice =
+                (quote.marketState === 'PRE' && Number.isFinite(quote.preMarketPrice)) ||
+                ((quote.marketState === 'POST' || quote.marketState === 'POSTPOST') && Number.isFinite(quote.postMarketPrice));
             expect(result.isExtendedHours).toBe(hasExtendedPrice);
         });
     });
