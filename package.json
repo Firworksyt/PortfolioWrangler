@@ -45,7 +45,8 @@
     "body-parser": "2.4.0",
     "http-cache-semantics": "4.3.0",
     "tar-fs": "^2.1.6",
-    "cross-spawn": "^7.1.2"
+    "cross-spawn": "^7.1.2",
+    "hono": "^4.13.23"
   },
   "type": "module"
 }
